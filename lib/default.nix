@@ -19,6 +19,14 @@
       else import ../nix/golangci-lint.nix {inherit pkgs buildGoModule;};
   };
 
+  mkGoLsp = {
+    pkgs,
+    toolchain ? mkGoToolchain {inherit pkgs;},
+  }: {
+    inherit (toolchain) gopls;
+    inherit toolchain;
+  };
+
   mkGoDevShellFragment = {
     pkgs,
     toolchain ? mkGoToolchain {inherit pkgs;},
