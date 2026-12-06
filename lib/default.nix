@@ -23,7 +23,7 @@
     pkgs,
     toolchain ? mkGoToolchain {inherit pkgs;},
     go ? (
-      if pkgs.stdenv.hostPlatform.system == pkgs.stdenv.buildPlatform.system
+      if pkgs.lib.systems.equals pkgs.stdenv.hostPlatform pkgs.stdenv.buildPlatform
       then toolchain.go
       else pkgs.go_1_27
     ),
