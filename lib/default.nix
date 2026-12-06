@@ -22,6 +22,11 @@
   mkGoLsp = {
     pkgs,
     toolchain ? mkGoToolchain {inherit pkgs;},
+    go ? (
+      if pkgs.stdenv.hostPlatform.system == pkgs.stdenv.buildPlatform.system
+      then toolchain.go
+      else pkgs.go_1_27
+    ),
   }: let
     goplsWrapped =
       pkgs.runCommand "harbor-gopls-${toolchain.gopls.version or "0"}" {
@@ -35,7 +40,7 @@
       } ''
         mkdir -p "$out/bin"
         makeWrapper "${toolchain.gopls}/bin/gopls" "$out/bin/gopls" \
-          --suffix PATH : "${toolchain.go}/bin"
+          --suffix PATH : "${go}/bin"
       '';
   in {
     gopls = goplsWrapped;
