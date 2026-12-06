@@ -19,6 +19,34 @@
       else import ../nix/golangci-lint.nix {inherit pkgs buildGoModule;};
   };
 
+  mkGoLsp = {
+    pkgs,
+    toolchain ? mkGoToolchain {inherit pkgs;},
+    go ? (
+      if pkgs.lib.systems.equals pkgs.stdenv.hostPlatform pkgs.stdenv.buildPlatform
+      then toolchain.go
+      else pkgs.go_1_27
+    ),
+  }: let
+    goplsWrapped =
+      pkgs.runCommand "harbor-gopls-${toolchain.gopls.version or "0"}" {
+        nativeBuildInputs = [pkgs.buildPackages.makeWrapper];
+        meta =
+          (toolchain.gopls.meta or {})
+          // {
+            mainProgram = "gopls";
+          };
+        passthru.unwrapped = toolchain.gopls;
+      } ''
+        mkdir -p "$out/bin"
+        makeWrapper "${toolchain.gopls}/bin/gopls" "$out/bin/gopls" \
+          --suffix PATH : "${go}/bin"
+      '';
+  in {
+    gopls = goplsWrapped;
+    inherit toolchain;
+  };
+
   mkGoDevShellFragment = {
     pkgs,
     toolchain ? mkGoToolchain {inherit pkgs;},
