@@ -22,8 +22,23 @@
   mkGoLsp = {
     pkgs,
     toolchain ? mkGoToolchain {inherit pkgs;},
-  }: {
-    inherit (toolchain) gopls;
+  }: let
+    goplsWrapped =
+      pkgs.runCommand "harbor-gopls-${toolchain.gopls.version or "0"}" {
+        nativeBuildInputs = [pkgs.buildPackages.makeWrapper];
+        meta =
+          (toolchain.gopls.meta or {})
+          // {
+            mainProgram = "gopls";
+          };
+        passthru.unwrapped = toolchain.gopls;
+      } ''
+        mkdir -p "$out/bin"
+        makeWrapper "${toolchain.gopls}/bin/gopls" "$out/bin/gopls" \
+          --suffix PATH : "${toolchain.go}/bin"
+      '';
+  in {
+    gopls = goplsWrapped;
     inherit toolchain;
   };
 
